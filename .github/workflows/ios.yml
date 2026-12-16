@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/ios.yml'
+      - 'mobile/package.json'
 permissions:
   contents: read
 jobs:
