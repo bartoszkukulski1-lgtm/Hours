@@ -84,7 +84,7 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
  <div class="card"><div class="stat-label">PRZEPRACOWANO</div><div class="stat-value" id="calendarTotalHours">0 h 0 min</div></div>
  <div class="card"><div class="stat-label">DNI PRACY</div><div class="stat-value" id="calendarWorkDays">0 dni</div></div>
 </div>
-<div class="month-summary"><div class="card"><div class="stat-label">NADGODZINY</div><div class="stat-value" id="calOt"></div></div><div class="card"><div class="stat-label">ŁĄCZNA WYPŁATA</div><div class="stat-value" id="calPay"></div></div><div class="card"><div class="stat-label">PODSTAWA</div><div class="stat-value" id="calBase"></div></div><div class="card"><div class="stat-label">DODATEK</div><div class="stat-value" id="calPremium"></div></div></div><div class="calendar">
+<div class="month-summary"><div class="card calendar-overtime"><div class="stat-label">NADGODZINY</div><div class="stat-value" id="calOt"></div></div><div class="card" id="calendarPayCard"><div class="stat-label">ŁĄCZNA WYPŁATA</div><div class="stat-value" id="calPay"></div></div><div class="card calendar-overtime"><div class="stat-label">PODSTAWA</div><div class="stat-value" id="calBase"></div></div><div class="card calendar-overtime"><div class="stat-label">DODATEK</div><div class="stat-value" id="calPremium"></div></div></div><div class="calendar">
  <div class="calendar-grid" id="calendarGrid"></div>
  <div class="calendar-legend"><span><i class="legend-dot" style="background:var(--good)"></i>Dzień pracy</span><span><i class="legend-dot" style="background:var(--danger)"></i>Wolne</span></div>
  <p class="calendar-note">Dni z zapisanymi godzinami oznaczane są jako praca. Minione dni bez wpisu oznaczane są jako wolne. Przyszłe dni pozostają puste.</p>
@@ -162,7 +162,7 @@ function renderCalendar(){
  $('calendarMonthTitle').textContent=calendarMonth.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
  const monthEntries=entries.filter(e=>e.date.startsWith(key));
  const total=monthEntries.reduce((a,e)=>a+mins(e),0);
- const cp=payroll(monthEntries);$('calOt').textContent=fmt(cp.ot);$('calPay').textContent=money(cp.pay);$('calBase').textContent=money(cp.base);$('calPremium').textContent=money(cp.premium);
+ const cp=payroll(monthEntries);$('calOt').textContent=fmt(cp.ot);$('calPay').textContent=money(cp.pay);$('calBase').textContent=money(cp.base);$('calPremium').textContent=money(cp.premium);document.querySelectorAll('.calendar-overtime').forEach(card=>card.hidden=!overtimeEnabled);$('calendarPayCard').style.gridColumn=overtimeEnabled?'':'1 / -1';
  const days=new Set(monthEntries.map(e=>e.date));
  $('calendarTotalHours').textContent=fmt(total);
  $('calendarWorkDays').textContent=`${days.size} ${days.size===1?'dzień':'dni'}`;
