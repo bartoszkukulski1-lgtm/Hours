@@ -61,6 +61,8 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 :root[data-color="orange"]{--accent:#ffad62;--button-accent:#b45309;--hero-start:#a34409;--hero-end:#d16b19}:root[data-theme="light"][data-color="orange"]{--accent:#b45309}
 :root[data-color="pink"]{--accent:#f68bc3;--button-accent:#be185d;--hero-start:#a61b62;--hero-end:#d34c8c}:root[data-theme="light"][data-color="pink"]{--accent:#be185d}
 :root[data-color="graphite"]{--accent:#a9b5c9;--button-accent:#525d70;--hero-start:#374151;--hero-end:#68758a}:root[data-theme="light"][data-color="graphite"]{--accent:#525d70}
+
+#history .actions:has(#calFileFrom){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#history .actions:has(#calFileFrom)>div{min-width:0}#calFileFrom,#calFileTo{display:block;appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;padding:13px 4px;font-size:clamp(12px,3.8vw,16px)}#calFileFrom::-webkit-date-and-time-value,#calFileTo::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0}#history label[for="calFileFrom"],#history label[for="calFileTo"]{text-align:center}#calFileStatus{text-align:center}
 </style>
 </head>
 <body>
@@ -297,7 +299,7 @@ async function excelDownload(name,rows){
  if(window.Capacitor?.isNativePlatform?.()&&plugins?.Filesystem&&plugins?.Share){
  const bytes=new Uint8Array(await blob.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));const result=await plugins.Filesystem.writeFile({path:filename,data:btoa(binary),directory:'CACHE'});await plugins.Share.share({title:'Hours Tracker',files:[result.uri]});return;
  }
- if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Hours Tracker'});return}
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Hours Tracker'});return}
  if(window.Capacitor?.isNativePlatform?.())throw Error('Zainstaluj nowszą wersję aplikacji z obsługą zapisu plików.');
  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
