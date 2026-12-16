@@ -26,6 +26,8 @@ jobs:
       - run: npm install
       - run: node prepare.mjs
       - run: npx cap add android
+      - run: npm install --no-save sharp@0.34.5
+      - run: node icon.mjs android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
