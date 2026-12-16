@@ -104,7 +104,7 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 </div>
 <div class="section-head"><h2>Wynagrodzenie</h2></div>
 <div class="card">
-<label for="rate">Stawka za godzinę (PLN)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="np. 30">
+<label for="rate">Stawka za godzinę (PLN)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Wpisz stawkę godzinową">
 <div class="setting-row"><div><b>Naliczaj dodatek za nadgodziny</b><small>Włącz lub wyłącz dodatkowe wynagrodzenie</small></div><label class="ot-switch"><input id="otEnabled" type="checkbox" role="switch" aria-label="Naliczaj dodatek za nadgodziny"><span aria-hidden="true"></span></label></div><div id="otOptions"><label>Norma dzienna</label><div class="actions"><div><label for="normalH">Godziny</label><input id="normalH" type="number" min="0" max="24" step="1"></div><div><label for="normalM">Minuty</label><input id="normalM" type="number" min="0" max="59" step="1"></div></div><label for="otMode">Sposób naliczania dodatku</label><select id="otMode"><option value="percent">Procent (%)</option><option value="amount">Kwota (zł/h)</option></select><div id="otPercentField"><label for="otPercent">Dodatek za nadgodziny (%)</label><input id="otPercent" type="number" min="0" step="any" inputmode="decimal"></div><div id="otAmountField" hidden><label for="otAmount">Dodatek za każdą nadgodzinę (zł/h)</label><input id="otAmount" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
 <p class="muted" style="font-size:12px">Nadgodziny liczone są od sumy godzin każdego dnia. Zmiana ustawień przelicza również wcześniejsze wpisy.</p>
 <p class="muted" style="font-size:12px" id="settingsStatus" role="status">Ustawienia zapisują się automatycznie.</p>
@@ -132,10 +132,10 @@ const $=id=>document.getElementById(id);
 const todayISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 let entries=JSON.parse(localStorage.getItem('ht_entries')||'[]');
 let activeStart=localStorage.getItem('ht_activeStart')||null;
-let rate=Number(localStorage.getItem('ht_rate')||30);
+let rate=localStorage.getItem('ht_rate')===null?null:Number(localStorage.getItem('ht_rate'));
 let normalMinutes=Number(localStorage.getItem('ht_normalMinutes')??480);
 let overtimePercent=Number(localStorage.getItem('ht_overtimePercent')??0);
-let overtimeEnabled=localStorage.getItem('ht_overtimeEnabled')!=='false';
+let overtimeEnabled=localStorage.getItem('ht_overtimeEnabled')==='true';
 let overtimeMode=localStorage.getItem('ht_overtimeMode')==='amount'?'amount':'percent';
 let overtimeAmount=Number(localStorage.getItem('ht_overtimeAmount')??0);
 function syncOtOptions(){const enabled=$('otEnabled').checked,amount=$('otMode').value==='amount';$('otOptions').hidden=!enabled;$('otPercentField').hidden=amount;$('otAmountField').hidden=!amount;}
@@ -151,7 +151,7 @@ function payroll(items){
  return {total,ot,base,premium,pay:base+premium};
 }
 function fmt(m){m=Math.round(m);return `${Math.floor(m/60)} h ${m%60} min`}
-function money(n){return n.toLocaleString('pl-PL',{style:'currency',currency:'PLN'})}
+function money(n){if(rate===null)return '—';return n.toLocaleString('pl-PL',{style:'currency',currency:'PLN'})}
 function dateLabel(s){return new Date(s+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})}
 function renderEntry(e,idx){return `<div class="entry"><div class="entry-icon">🕒</div><div class="entry-main"><b>${dateLabel(e.date)}</b><span>${e.start} – ${e.end}${e.break?` · przerwa ${e.break} min`:''}${e.note?` · ${escapeHTML(e.note)}`:''}</span></div><div class="entry-time">${fmt(mins(e))}</div><button class="danger" aria-label="Usuń wpis" data-delete="${idx}">✕</button></div>`}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -189,7 +189,7 @@ function render(syncSettings=true){
  const mm=monthEntries.reduce((a,e)=>a+mins(e),0),tm=today.reduce((a,e)=>a+mins(e),0);
  $('monthHours').textContent=fmt(mm);$('todayHours').textContent=fmt(tm);$('earnings').textContent=money(payroll(monthEntries).pay);
  const pay=payroll(monthEntries);$('monthOt').textContent=fmt(pay.ot);$('otHours').textContent=fmt(payroll(today).ot);$('regularPay').textContent=money((pay.total-pay.ot)/60*rate);$('otPay').textContent=money(pay.premium);$('premiumCard').hidden=!overtimeEnabled;
- if(syncSettings){$('rate').value=rate;$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('otEnabled').checked=overtimeEnabled;$('otMode').value=overtimeMode;$('otAmount').value=overtimeAmount;syncOtOptions();}$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+ if(syncSettings){$('rate').value=rate??'';$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('otEnabled').checked=overtimeEnabled;$('otMode').value=overtimeMode;$('otAmount').value=overtimeAmount;syncOtOptions();}$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
  if(activeStart){let d=new Date(activeStart);$('activeInfo').textContent='Zmiana rozpoczęta: '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('timerStatus').textContent='W trakcie';$('startStop').textContent='■ Zakończ';}else{$('activeInfo').textContent='Nie masz aktualnie rozpoczętej zmiany.';$('timerStatus').textContent='Nieaktywna';$('startStop').textContent='▶ Rozpocznij'}
  $('recentEntries').innerHTML=entries.length?entries.slice(0,4).map(renderEntry).join(''):'<div class="empty">Nie ma jeszcze wpisów. Dodaj swoją pierwszą zmianę!</div>';
  $('allEntries').innerHTML=entries.length?entries.map(renderEntry).join(''):'<div class="empty">Brak zapisanych zmian.</div>';
@@ -207,13 +207,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-delete]');
 function saveSettings(){
  const valid=id=>$(id).value!==''&&$(id).checkValidity()&&Number.isFinite(Number($(id).value));
  overtimeEnabled=$('otEnabled').checked;overtimeMode=$('otMode').value;syncOtOptions();
- if(valid('rate'))rate=Number($('rate').value);
+ if($('rate').value==='')rate=null;else if(valid('rate'))rate=Number($('rate').value);
  const normValid=valid('normalH')&&valid('normalM')&&Number($('normalH').value)*60+Number($('normalM').value)<=1440;
  if(normValid)normalMinutes=Number($('normalH').value)*60+Number($('normalM').value);
  if(valid('otPercent'))overtimePercent=Number($('otPercent').value);
  if(valid('otAmount'))overtimeAmount=Number($('otAmount').value);
- const ok=valid('rate')&&(!overtimeEnabled||(normValid&&valid(overtimeMode==='amount'?'otAmount':'otPercent')));
- localStorage.setItem('ht_rate',rate);localStorage.setItem('ht_normalMinutes',normalMinutes);localStorage.setItem('ht_overtimePercent',overtimePercent);localStorage.setItem('ht_overtimeEnabled',String(overtimeEnabled));localStorage.setItem('ht_overtimeMode',overtimeMode);localStorage.setItem('ht_overtimeAmount',overtimeAmount);
+ const ok=($('rate').value===''||valid('rate'))&&(!overtimeEnabled||(normValid&&valid(overtimeMode==='amount'?'otAmount':'otPercent')));
+ if(rate===null)localStorage.removeItem('ht_rate');else localStorage.setItem('ht_rate',rate);localStorage.setItem('ht_normalMinutes',normalMinutes);localStorage.setItem('ht_overtimePercent',overtimePercent);localStorage.setItem('ht_overtimeEnabled',String(overtimeEnabled));localStorage.setItem('ht_overtimeMode',overtimeMode);localStorage.setItem('ht_overtimeAmount',overtimeAmount);
  $('settingsStatus').textContent=ok?'Ustawienia zapisane automatycznie.':'Sprawdź wartości. Zachowano ostatnie poprawne ustawienia.';
  render(false);
 }
