@@ -18,7 +18,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:22p
 .avatar{width:42px;height:42px;border-radius:15px;background:var(--panel2);display:grid;place-items:center;font-size:20px}
 .hero{background:linear-gradient(135deg,#6656df,#9988ff);border-radius:26px;padding:22px;color:white;box-shadow:var(--shadow);margin-bottom:15px}
 .hero .label{font-size:13px;opacity:.85}.hero strong{display:block;font-size:36px;letter-spacing:-1.2px;margin:7px 0}.hero small{opacity:.85}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.hero-ot{border-top:1px solid #ffffff55;margin-top:12px;padding-top:12px}.hero .hero-ot strong{font-size:26px;letter-spacing:-.6px}.stats .premium-card{grid-column:2}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
 .stat-label{font-size:12px;color:var(--muted);margin-bottom:9px}.stat-value{font-size:20px;font-weight:750;letter-spacing:-.5px}
 .section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.section-head h2{font-size:17px;margin:0}.muted{color:var(--muted)}
 button,input,select{font:inherit}button{border:0;cursor:pointer}.primary{background:var(--accent);color:white;padding:15px 17px;border-radius:15px;font-weight:700;width:100%;font-size:15px}.secondary{background:var(--panel2);color:var(--text);padding:13px 15px;border-radius:14px;font-weight:650;width:100%}.danger{color:var(--danger);background:transparent}
@@ -61,10 +61,10 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 <header><div><div class="eyebrow" id="todayLabel">TWÓJ CZAS, POD KONTROLĄ</div><h1>Hours Tracker</h1></div><div class="avatar">⏱️</div></header>
 <main>
 <section class="view active" id="dashboard">
-<div class="hero"><div class="label">PRZEPRACOWANO W TYM MIESIĄCU</div><strong id="monthHours">0 h 0 min</strong><small id="monthLabel">Twoje miesięczne podsumowanie</small></div>
+<div class="hero"><div class="label">PRZEPRACOWANO W TYM MIESIĄCU</div><strong id="monthHours">0 h 0 min</strong><div class="hero-ot"><div class="label">NADGODZINY W TYM MIESIĄCU</div><strong id="monthOt">0 h 0 min</strong></div><small id="monthLabel">Twoje miesięczne podsumowanie</small></div>
 <div class="stats">
 <div class="card"><div class="stat-label">DZISIAJ</div><div class="stat-value" id="todayHours">0 h 0 min</div></div>
-<div class="card"><div class="stat-label">ZAROBKI W TYM MIESIĄCU</div><div class="stat-value" id="earnings">0,00 zł</div></div><div class="card"><div class="stat-label">NADGODZINY</div><div class="stat-value" id="otHours">—</div></div><div class="card"><div class="stat-label">WYNAGRODZENIE PODSTAWOWE (WSZYSTKIE GODZINY)</div><div class="stat-value" id="regularPay">—</div></div><div class="card"><div class="stat-label">DODATEK ZA NADGODZINY</div><div class="stat-value" id="otPay">—</div></div>
+<div class="card"><div class="stat-label">ZAROBKI W TYM MIESIĄCU</div><div class="stat-value" id="earnings">0,00 zł</div></div><div class="card"><div class="stat-label">NADGODZINY DZISIAJ</div><div class="stat-value" id="otHours">—</div></div><div class="card"><div class="stat-label">ZAROBKI ZA PODSTAWOWY CZAS PRACY</div><div class="stat-value" id="regularPay">—</div></div><div class="card premium-card"><div class="stat-label">DODATEK ZA NADGODZINY</div><div class="stat-value" id="otPay">—</div></div>
 </div>
 <div class="card">
 <div class="section-head" style="margin:0 0 8px"><h2>Twoja zmiana</h2><span class="muted" id="timerStatus">Nieaktywna</span></div>
@@ -184,7 +184,7 @@ function render(){
  const month=todayISO().slice(0,7),monthEntries=entries.filter(e=>e.date.startsWith(month)),today=entries.filter(e=>e.date===todayISO());
  const mm=monthEntries.reduce((a,e)=>a+mins(e),0),tm=today.reduce((a,e)=>a+mins(e),0);
  $('monthHours').textContent=fmt(mm);$('todayHours').textContent=fmt(tm);$('earnings').textContent=money(payroll(monthEntries).pay);
- const pay=payroll(monthEntries);$('otHours').textContent=fmt(pay.ot);$('regularPay').textContent=money(pay.base);$('otPay').textContent=money(pay.premium);
+ const pay=payroll(monthEntries);$('monthOt').textContent=fmt(pay.ot);$('otHours').textContent=fmt(payroll(today).ot);$('regularPay').textContent=money((pay.total-pay.ot)/60*rate);$('otPay').textContent=money(pay.premium);
  $('rate').value=rate;$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
  if(activeStart){let d=new Date(activeStart);$('activeInfo').textContent='Zmiana rozpoczęta: '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('timerStatus').textContent='W trakcie';$('startStop').textContent='■ Zakończ';}else{$('activeInfo').textContent='Nie masz aktualnie rozpoczętej zmiany.';$('timerStatus').textContent='Nieaktywna';$('startStop').textContent='▶ Rozpocznij'}
  $('recentEntries').innerHTML=entries.length?entries.slice(0,4).map(renderEntry).join(''):'<div class="empty">Nie ma jeszcze wpisów. Dodaj swoją pierwszą zmianę!</div>';
