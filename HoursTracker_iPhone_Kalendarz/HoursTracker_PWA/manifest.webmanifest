@@ -1,0 +1,9 @@
+{
+  "name": "Hours Tracker",
+  "short_name": "Hours",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101116",
+  "theme_color": "#111318",
+  "icons": []
+}
