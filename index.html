@@ -64,7 +64,7 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 <div class="hero"><div class="label">PRZEPRACOWANO W TYM MIESIĄCU</div><strong id="monthHours">0 h 0 min</strong><div class="hero-ot"><div class="label">NADGODZINY W TYM MIESIĄCU</div><strong id="monthOt">0 h 0 min</strong></div><small id="monthLabel">Twoje miesięczne podsumowanie</small></div>
 <div class="stats">
 <div class="card"><div class="stat-label">DZISIAJ</div><div class="stat-value" id="todayHours">0 h 0 min</div></div>
-<div class="card"><div class="stat-label">ZAROBKI W TYM MIESIĄCU</div><div class="stat-value" id="earnings">0,00 zł</div></div><div class="card"><div class="stat-label">NADGODZINY DZISIAJ</div><div class="stat-value" id="otHours">—</div></div><div class="card"><div class="stat-label">ZAROBKI ZA PODSTAWOWY CZAS PRACY</div><div class="stat-value" id="regularPay">—</div></div><div class="card premium-card"><div class="stat-label">DODATEK ZA NADGODZINY</div><div class="stat-value" id="otPay">—</div></div>
+<div class="card"><div class="stat-label">ZAROBKI W TYM MIESIĄCU</div><div class="stat-value" id="earnings">0,00 zł</div></div><div class="card"><div class="stat-label">NADGODZINY DZISIAJ</div><div class="stat-value" id="otHours">—</div></div><div class="card"><div class="stat-label">ZAROBKI ZA PODSTAWOWY CZAS PRACY</div><div class="stat-value" id="regularPay">—</div></div><div class="card premium-card" id="premiumCard"><div class="stat-label">DODATEK ZA NADGODZINY</div><div class="stat-value" id="otPay">—</div></div>
 </div>
 <div class="card">
 <div class="section-head" style="margin:0 0 8px"><h2>Twoja zmiana</h2><span class="muted" id="timerStatus">Nieaktywna</span></div>
@@ -105,7 +105,7 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 <div class="card">
 <label for="rate">Stawka za godzinę (PLN)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="np. 30">
 <label>Norma dzienna</label><div class="actions"><div><label for="normalH">Godziny</label><input id="normalH" type="number" min="0" max="24" step="1"></div><div><label for="normalM">Minuty</label><input id="normalM" type="number" min="0" max="59" step="1"></div></div>
-<label for="otPercent">Dodatek za nadgodziny (%)</label><input id="otPercent" type="number" min="0" step="any" inputmode="decimal">
+<div class="setting-row"><div><b>Naliczaj dodatek za nadgodziny</b><small>Włącz lub wyłącz dodatkowe wynagrodzenie</small></div><input id="otEnabled" type="checkbox" aria-label="Naliczaj dodatek za nadgodziny" style="width:24px;height:24px;accent-color:var(--accent)"></div><div id="otOptions"><label for="otMode">Sposób naliczania dodatku</label><select id="otMode"><option value="percent">Procent (%)</option><option value="amount">Kwota (zł/h)</option></select><div id="otPercentField"><label for="otPercent">Dodatek za nadgodziny (%)</label><input id="otPercent" type="number" min="0" step="any" inputmode="decimal"></div><div id="otAmountField" hidden><label for="otAmount">Dodatek za każdą nadgodzinę (zł/h)</label><input id="otAmount" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
 <p class="muted" style="font-size:12px">Nadgodziny liczone są od sumy godzin każdego dnia. Zmiana ustawień przelicza również wcześniejsze wpisy.</p>
 <button class="primary" style="margin-top:12px" id="saveRate">Zapisz ustawienia</button>
 </div>
@@ -135,6 +135,10 @@ let activeStart=localStorage.getItem('ht_activeStart')||null;
 let rate=Number(localStorage.getItem('ht_rate')||30);
 let normalMinutes=Number(localStorage.getItem('ht_normalMinutes')??480);
 let overtimePercent=Number(localStorage.getItem('ht_overtimePercent')??0);
+let overtimeEnabled=localStorage.getItem('ht_overtimeEnabled')!=='false';
+let overtimeMode=localStorage.getItem('ht_overtimeMode')==='amount'?'amount':'percent';
+let overtimeAmount=Number(localStorage.getItem('ht_overtimeAmount')??0);
+function syncOtOptions(){const enabled=$('otEnabled').checked,amount=$('otMode').value==='amount';$('otOptions').hidden=!enabled;$('otPercentField').hidden=amount;$('otAmountField').hidden=!amount;}
 let theme=localStorage.getItem('ht_theme')||'dark';
 let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function applyTheme(){document.documentElement.dataset.theme=theme;$('darkTheme').classList.toggle('selected',theme==='dark');$('lightTheme').classList.toggle('selected',theme==='light');document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111318':'#f4f5f9';localStorage.setItem('ht_theme',theme)}
@@ -143,7 +147,7 @@ function mins(e){let a=e.start.split(':').map(Number),b=e.end.split(':').map(Num
 function payroll(items){
  const days=new Map();for(const e of items)days.set(e.date,(days.get(e.date)||0)+mins(e));
  let total=0,ot=0;for(const m of days.values()){total+=m;ot+=Math.max(0,m-normalMinutes)}
- const base=total/60*rate,premium=ot/60*rate*overtimePercent/100;
+ const base=total/60*rate,premium=overtimeEnabled?ot/60*(overtimeMode==='amount'?overtimeAmount:rate*overtimePercent/100):0;
  return {total,ot,base,premium,pay:base+premium};
 }
 function fmt(m){m=Math.round(m);return `${Math.floor(m/60)} h ${m%60} min`}
@@ -184,8 +188,8 @@ function render(){
  const month=todayISO().slice(0,7),monthEntries=entries.filter(e=>e.date.startsWith(month)),today=entries.filter(e=>e.date===todayISO());
  const mm=monthEntries.reduce((a,e)=>a+mins(e),0),tm=today.reduce((a,e)=>a+mins(e),0);
  $('monthHours').textContent=fmt(mm);$('todayHours').textContent=fmt(tm);$('earnings').textContent=money(payroll(monthEntries).pay);
- const pay=payroll(monthEntries);$('monthOt').textContent=fmt(pay.ot);$('otHours').textContent=fmt(payroll(today).ot);$('regularPay').textContent=money((pay.total-pay.ot)/60*rate);$('otPay').textContent=money(pay.premium);
- $('rate').value=rate;$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+ const pay=payroll(monthEntries);$('monthOt').textContent=fmt(pay.ot);$('otHours').textContent=fmt(payroll(today).ot);$('regularPay').textContent=money((pay.total-pay.ot)/60*rate);$('otPay').textContent=money(pay.premium);$('premiumCard').hidden=!overtimeEnabled;
+ $('rate').value=rate;$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('otEnabled').checked=overtimeEnabled;$('otMode').value=overtimeMode;$('otAmount').value=overtimeAmount;syncOtOptions();$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
  if(activeStart){let d=new Date(activeStart);$('activeInfo').textContent='Zmiana rozpoczęta: '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('timerStatus').textContent='W trakcie';$('startStop').textContent='■ Zakończ';}else{$('activeInfo').textContent='Nie masz aktualnie rozpoczętej zmiany.';$('timerStatus').textContent='Nieaktywna';$('startStop').textContent='▶ Rozpocznij'}
  $('recentEntries').innerHTML=entries.length?entries.slice(0,4).map(renderEntry).join(''):'<div class="empty">Nie ma jeszcze wpisów. Dodaj swoją pierwszą zmianę!</div>';
  $('allEntries').innerHTML=entries.length?entries.map(renderEntry).join(''):'<div class="empty">Brak zapisanych zmian.</div>';
@@ -200,7 +204,8 @@ $('startStop').onclick=()=>{if(!activeStart){activeStart=new Date().toISOString(
 $('manualAdd').onclick=openModal;$('historyAdd').onclick=openModal;$('seeHistory').onclick=()=>document.querySelector('[data-view="history"]').click();$('closeModal').onclick=closeModal;
 $('entryForm').onsubmit=e=>{e.preventDefault();const item={date:$('entryDate').value,start:$('startTime').value,end:$('endTime').value,break:Number($('breakTime').value||0),note:$('note').value.trim()};if(!item.date||!item.start||!item.end||mins(item)<=0){toast('Sprawdź godziny i przerwę');return}entries.unshift(item);entries.sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));save();render();closeModal();$('note').value='';toast('Wpis został dodany')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(b){const i=Number(b.dataset.delete);if(confirm('Usunąć ten wpis?')){entries.splice(i,1);save();render();toast('Wpis usunięty')}}});
-$('saveRate').onclick=()=>{const fields=['rate','normalH','normalM','otPercent'].map($);if(fields.some(f=>f.value===''||!f.checkValidity())){toast('Sprawdź ustawienia');return}const [r,h,m,p]=fields.map(f=>Number(f.value));if(![r,h,m,p].every(Number.isFinite)||h*60+m>1440){toast('Sprawdź normę dzienną');return}rate=r;normalMinutes=h*60+m;overtimePercent=p;localStorage.setItem('ht_rate',rate);localStorage.setItem('ht_normalMinutes',normalMinutes);localStorage.setItem('ht_overtimePercent',overtimePercent);render();toast('Ustawienia zapisane')};
+$('otEnabled').onchange=syncOtOptions;$('otMode').onchange=syncOtOptions;
+$('saveRate').onclick=()=>{const enabled=$('otEnabled').checked,mode=$('otMode').value;const fields=['rate','normalH','normalM',...(enabled?[mode==='amount'?'otAmount':'otPercent']:[])].map($);if(fields.some(f=>f.value===''||!f.checkValidity())){toast('Sprawdź ustawienia');return}const [r,h,m,p]=fields.map(f=>Number(f.value));if(!fields.every(f=>Number.isFinite(Number(f.value)))||h*60+m>1440){toast('Sprawdź normę dzienną');return}rate=r;normalMinutes=h*60+m;overtimeEnabled=enabled;overtimeMode=mode;if(enabled){if(mode==='amount')overtimeAmount=p;else overtimePercent=p;}localStorage.setItem('ht_rate',rate);localStorage.setItem('ht_normalMinutes',normalMinutes);localStorage.setItem('ht_overtimePercent',overtimePercent);localStorage.setItem('ht_overtimeEnabled',String(overtimeEnabled));localStorage.setItem('ht_overtimeMode',overtimeMode);localStorage.setItem('ht_overtimeAmount',overtimeAmount);render();toast('Ustawienia zapisane')};
 $('exportCsv').onclick=()=>{const rows=[['Data','Od','Do','Przerwa (min)','Czas (min)','Notatka'],...entries.map(e=>[e.date,e.start,e.end,e.break,mins(e),e.note])];const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hours-tracker.csv';a.click();URL.revokeObjectURL(a.href)};
 $('todayLabel').textContent=new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
 $('prevMonth').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar()};
