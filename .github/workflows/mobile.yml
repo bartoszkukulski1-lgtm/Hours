@@ -1,4 +1,4 @@
-name: Hours Tracker mobile
+name: Hours Tracker Android
 on:
   workflow_dispatch:
   push:
@@ -32,22 +32,3 @@ jobs:
         with:
           name: Hours-Tracker-Android-test
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-  ios:
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm install
-      - run: mkdir -p www && cp ../index.html ../manifest.webmanifest www/
-      - run: npx cap add ios
-      - run: npx cap sync ios
-      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Hours-Tracker-iOS-simulator
-          path: mobile/build/Build/Products/Debug-iphonesimulator/App.app
