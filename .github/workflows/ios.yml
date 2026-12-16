@@ -20,6 +20,8 @@ jobs:
       - run: npm install
       - run: node prepare.mjs
       - run: npx cap add ios
+      - run: npm install --no-save sharp@0.34.5
+      - run: node icon.mjs ios
       - run: npx cap sync ios
       - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - run: |
