@@ -24,7 +24,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install
-      - run: mkdir -p www && cp ../index.html ../manifest.webmanifest www/
+      - run: node prepare.mjs
       - run: npx cap add android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
