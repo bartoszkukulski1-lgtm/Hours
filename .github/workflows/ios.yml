@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: mkdir -p www && cp ../index.html ../manifest.webmanifest www/
+      - run: node prepare.mjs
       - run: npx cap add ios
       - run: npx cap sync ios
       - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
