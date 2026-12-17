@@ -181,8 +181,8 @@ function payroll(items){
 function fmt(m){m=Math.round(m);return `${Math.floor(m/60)} h ${m%60} min`}
 function money(n){if(rate===null)return '—';return n.toLocaleString('pl-PL',{style:'currency',currency:'PLN'})}
 function dateLabel(s){return new Date(s+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})}
-function renderEntry(e,idx){return `<div class="entry"><div class="entry-icon">🕒</div><div class="entry-main"><b>${dateLabel(e.date)}</b><span>${e.start} – ${e.end}${e.break?` · przerwa ${e.break} min`:''}${e.note?` · ${escapeHTML(e.note)}`:''}</span></div><div class="entry-time">${fmt(mins(e))}</div><button class="danger" aria-label="Usuń wpis" data-delete="${idx}">✕</button></div>`}
-function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderEntry(e,idx){return `<div class="entry"><div class="entry-icon">🕒</div><div class="entry-main"><b>${dateLabel(e.date)}</b><span>${escapeHTML(e.start)} – ${escapeHTML(e.end)}${e.break?` · przerwa ${escapeHTML(e.break)} min`:''}${e.note?` · ${escapeHTML(e.note)}`:''}</span></div><div class="entry-time">${fmt(mins(e))}</div><button class="danger" aria-label="Usuń wpis" data-delete="${idx}">✕</button></div>`}
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function monthKey(y,m){return `${y}-${String(m+1).padStart(2,'0')}`}
 let selectedCalendarDay=null;
@@ -261,9 +261,10 @@ let appColor=localStorage.getItem('ht_app_color')||'purple';function applyAppCol
 const teamURL='https://aalzlbeqcsgfwkamimfh.supabase.co',teamKey='sb_publishable_U6bRq-dINnP-y_PPMzF5eg_uvo-O9rL';
 let teamSession=null,teamMembers=[];
 try{teamSession=JSON.parse(localStorage.getItem('ht_team_session')||'null')}catch{}
-function teamStore(v){teamSession=v; if(v)localStorage.setItem('ht_team_session',JSON.stringify(v));else localStorage.removeItem('ht_team_session')}
+function teamStore(v){if(v&&!v.expires_at&&v.expires_in)v.expires_at=Math.floor(Date.now()/1000)+Number(v.expires_in);teamSession=v; if(v)localStorage.setItem('ht_team_session',JSON.stringify(v));else localStorage.removeItem('ht_team_session')}
+let teamRefreshPromise=null;
 async function teamRequest(path,method='GET',body,auth=true){
- if(auth&&teamSession&&teamSession.expires_at<Date.now()/1000+60){const fresh=await teamRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:teamSession.refresh_token},false);teamStore(fresh)}
+ if(auth&&teamSession&&(!teamSession.expires_at||teamSession.expires_at<Date.now()/1000+60)){if(!teamRefreshPromise){const old=teamSession;teamRefreshPromise=teamRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:old.refresh_token},false).then(fresh=>{if(teamSession===old)teamStore(fresh)}).finally(()=>{teamRefreshPromise=null})}await teamRefreshPromise;if(!teamSession)throw Error('Zaloguj się ponownie')}
  const res=await fetch(teamURL+path,{method,cache:'no-store',headers:{apikey:teamKey,'Content-Type':'application/json',...(auth&&teamSession?{Authorization:'Bearer '+teamSession.access_token}:{}),Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const raw=await res.text();const data=raw?JSON.parse(raw):null;if(!res.ok)throw Error(data?.msg||data?.message||data?.error_description||'Błąd połączenia');return data;
 }
