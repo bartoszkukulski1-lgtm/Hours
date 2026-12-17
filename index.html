@@ -63,14 +63,14 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 :root[data-color="graphite"]{--accent:#a9b5c9;--button-accent:#525d70;--hero-start:#374151;--hero-end:#68758a}:root[data-theme="light"][data-color="graphite"]{--accent:#525d70}
 
 #history .actions:has(#calFileFrom){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#history .actions:has(#calFileFrom)>div{min-width:0}#calFileFrom,#calFileTo{display:block;appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;padding:13px 4px;font-size:clamp(12px,3.8vw,16px)}#calFileFrom::-webkit-date-and-time-value,#calFileTo::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0}#history label[for="calFileFrom"],#history label[for="calFileTo"]{text-align:center}#calFileStatus{text-align:center}
-</style>
+#openCalendarHero{cursor:pointer}#openCalendarHero:focus-visible{outline:2px solid var(--accent);outline-offset:4px}</style>
 </head>
 <body>
 <div class="app">
 <header><div class="header-left"><button id="backView" class="avatar" aria-label="Wróć" hidden>‹</button><div><div class="eyebrow" id="todayLabel">TWÓJ CZAS, POD KONTROLĄ</div><h1>Hours Tracker</h1></div></div><button class="avatar settings-top" data-view="settings" aria-label="Ustawienia">⚙</button></header>
 <main>
 <section class="view active" id="dashboard">
-<div class="hero"><div class="hero-summary"><div><div class="label">PRZEPRACOWANO W TYM MIESIĄCU</div><strong id="monthHours">0 h 0 min</strong></div><div class="hero-earnings"><div class="label">ZAROBKI W TYM MIESIĄCU</div><strong id="earnings">0,00 zł</strong></div></div><div class="hero-ot hero-summary" id="heroOvertime" hidden><div><div class="label">NADGODZINY W TYM MIESIĄCU</div><strong id="monthOt">0 h 0 min</strong></div><div class="hero-earnings" id="premiumCard"><div class="label">DODATEK ZA NADGODZINY</div><strong id="otPay">—</strong></div></div><small id="monthLabel">Twoje miesięczne podsumowanie</small></div>
+<div class="hero" id="openCalendarHero" role="button" tabindex="0" aria-label="Otwórz kalendarz"><div class="hero-summary"><div><div class="label">PRZEPRACOWANO W TYM MIESIĄCU</div><strong id="monthHours">0 h 0 min</strong></div><div class="hero-earnings"><div class="label">ZAROBKI W TYM MIESIĄCU</div><strong id="earnings">0,00 zł</strong></div></div><div class="hero-ot hero-summary" id="heroOvertime" hidden><div><div class="label">NADGODZINY W TYM MIESIĄCU</div><strong id="monthOt">0 h 0 min</strong></div><div class="hero-earnings" id="premiumCard"><div class="label">DODATEK ZA NADGODZINY</div><strong id="otPay">—</strong></div></div><small id="monthLabel">Twoje miesięczne podsumowanie</small></div>
 <div class="stats">
 <div class="card" id="regularPayCard"><div class="stat-label">ZAROBKI ZA PODSTAWOWY CZAS PRACY</div><div class="stat-value" id="regularPay">—</div></div><div class="card" id="todayCard"><div class="stat-label">DZISIAJ</div><div class="stat-value" id="todayHours">0 h 0 min</div></div>
 <div class="card"><div class="stat-label">NADGODZINY DZISIAJ</div><div class="stat-value" id="otHours">—</div></div>
@@ -306,6 +306,7 @@ async function excelDownload(name,rows){
 function exportRange(p){const from=$(p+'From').value,to=$(p+'To').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)throw Error('Wybierz prawidłowy zakres dat');return {from,to}}
 for(const p of ['calFile']){$(p+'From').value=todayISO().slice(0,7)+'-01';$(p+'To').value=todayISO()}
 $('calFileExport').onclick=async()=>{try{const {from,to}=exportRange('calFile');const selected=entries.filter(e=>e.date>=from&&e.date<=to);const rows=[['Data','Od','Do','Przerwa (min)','Czas (min)','Notatka']];for(const e of selected.sort((a,b)=>a.date.localeCompare(b.date)))rows.push([e.date,e.start,e.end,e.break,mins(e),e.note]);const p=payroll(selected);rows.push([],['Podsumowanie zakresu'],['Czas pracy (min)',p.total],['Nadgodziny (min)',overtimeEnabled?p.ot:0],['Wynagrodzenie (PLN)',rate===null?'':Math.round(p.pay*100)/100]);await excelDownload('kalendarz-'+from+'-'+to,rows);$('calFileStatus').textContent='Przygotowano plik Excel (.xlsx).'}catch(e){$('calFileStatus').textContent=e.message}};
+$('openCalendarHero').onclick=()=>document.querySelector('[data-view="calendar"]').click();$('openCalendarHero').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('openCalendarHero').click()}};
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
