@@ -63,7 +63,21 @@ label{display:block;font-size:13px;font-weight:650;margin:13px 0 6px}input,selec
 :root[data-color="graphite"]{--accent:#a9b5c9;--button-accent:#525d70;--hero-start:#374151;--hero-end:#68758a}:root[data-theme="light"][data-color="graphite"]{--accent:#525d70}
 
 #history .actions:has(#calFileFrom){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#history .actions:has(#calFileFrom)>div{min-width:0}#calFileFrom,#calFileTo{display:block;appearance:none;-webkit-appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;padding:13px 4px;font-size:clamp(12px,3.8vw,16px)}#calFileFrom::-webkit-date-and-time-value,#calFileTo::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0}#history label[for="calFileFrom"],#history label[for="calFileTo"]{text-align:center}#calFileStatus{text-align:center}
-#openCalendarHero{cursor:pointer}#openCalendarHero:focus-visible{outline:2px solid var(--accent);outline-offset:4px}</style>
+#openCalendarHero{cursor:pointer}#openCalendarHero:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@keyframes htViewEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes htSheetEnter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes htFadeEnter{from{opacity:0}to{opacity:1}}
+.view.active{animation:htViewEnter .24s cubic-bezier(.2,.75,.25,1) both}
+.modal.open{animation:htFadeEnter .2s ease-out both}
+.modal.open .sheet{animation:htSheetEnter .28s cubic-bezier(.2,.75,.25,1) both}
+button,.avatar,.day-cell,.color-choice{transition:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .15s ease,opacity .2s ease}
+button:active:not(:disabled),#openCalendarHero:active{transform:scale(.98)}
+#openCalendarHero{transition:transform .15s ease,background .25s ease}
+.card,.hero,.calendar,nav,input,select{transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease}
+details[open]>:not(summary){animation:htFadeEnter .22s ease-out both}
+#otOptions:not([hidden]),#additionalCompany:not([hidden]){animation:htViewEnter .22s ease-out both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <div class="app">
