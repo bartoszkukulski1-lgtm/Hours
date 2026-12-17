@@ -77,7 +77,7 @@ button:active:not(:disabled),#openCalendarHero:active{transform:scale(.98)}
 details[open]>:not(summary){animation:htFadeEnter .22s ease-out both}
 #otOptions:not([hidden]),#additionalCompany:not([hidden]){animation:htViewEnter .22s ease-out both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-</style>
+#calendarGrid button.day-cell{width:100%;min-width:0;cursor:pointer;font-family:inherit}#calendarGrid button.selected{outline:2px solid var(--accent);outline-offset:1px}#calendarDayCard:not([hidden]){animation:htViewEnter .24s ease-out both;scroll-margin-top:55px}#calendarDayCard[hidden]{display:none!important}</style>
 </head>
 <body>
 <div class="app">
@@ -111,7 +111,7 @@ details[open]>:not(summary){animation:htFadeEnter .22s ease-out both}
  <div class="calendar-legend"><span><i class="legend-dot" style="background:var(--good)"></i>Dzień pracy</span><span><i class="legend-dot" style="background:var(--danger)"></i>Wolne</span></div>
  <p class="calendar-note">Dni z zapisanymi godzinami oznaczane są jako praca. Minione dni bez wpisu oznaczane są jako wolne. Przyszłe dni pozostają puste.</p>
 </div>
-<div class="section-head"><h2>Wpisy z tego miesiąca</h2></div>
+<div class="card" id="calendarDayCard" hidden style="margin-top:16px"><div class="section-head"><h2 id="calendarDayTitle"></h2><button type="button" class="secondary" id="closeCalendarDay" style="width:auto;padding:8px 12px">Zamknij</button></div><p id="calendarDaySummary" class="muted"></p><div id="calendarDayEntries"></div></div><div class="section-head"><h2>Wpisy z tego miesiąca</h2></div>
 <div class="card" id="calendarEntries"><div class="empty">Brak wpisów w tym miesiącu.</div></div>
 </section>
 
@@ -185,6 +185,7 @@ function renderEntry(e,idx){return `<div class="entry"><div class="entry-icon">�
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function monthKey(y,m){return `${y}-${String(m+1).padStart(2,'0')}`}
+let selectedCalendarDay=null;
 function renderCalendar(){
  const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth(),key=monthKey(y,m);
  $('calendarMonthTitle').textContent=calendarMonth.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
@@ -206,9 +207,11 @@ function renderCalendar(){
   const isPast=date<today;
   const state=dayEntries.length?'worked':(isPast?'off':'');
   const label=dayEntries.length?fmt(dayEntries.reduce((a,e)=>a+mins(e),0)):(isPast?'WOLNE':'');
-  cells+=`<div class="day-cell ${state} ${date===today?'today':''}"><span class="day-num">${d}</span><span class="day-info">${label}</span></div>`;
+  cells+=dayEntries.length?`<button type="button" data-calendar-day="${date}" aria-pressed="${selectedCalendarDay===date}" class="day-cell ${state} ${selectedCalendarDay===date?'selected':''}"><span class="day-num">${d}</span><span class="day-info">${label}</span></button>`:`<div class="day-cell ${state} ${date===today?'today':''}"><span class="day-num">${d}</span><span class="day-info">${label}</span></div>`;
  }
  $('calendarGrid').innerHTML=cells;
+ if(!monthEntries.some(e=>e.date===selectedCalendarDay))selectedCalendarDay=null;
+ const chosen=monthEntries.filter(e=>e.date===selectedCalendarDay);$('calendarDayCard').hidden=!chosen.length;if(chosen.length){const p=payroll(chosen);$('calendarDayTitle').textContent=new Date(selectedCalendarDay+'T12:00:00').toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('calendarDaySummary').textContent=fmt(p.total)+' · '+money(p.pay)+(overtimeEnabled?' · Nadgodziny: '+fmt(p.ot):'');$('calendarDayEntries').innerHTML=chosen.map(e=>renderEntry(e,entries.indexOf(e))).join('')}
  $('calendarEntries').innerHTML=monthEntries.length?monthEntries.map(e=>renderEntry(e,entries.indexOf(e))).join(''):'<div class="empty">Brak wpisów w tym miesiącu.</div>';
 }
 
@@ -321,6 +324,7 @@ function exportRange(p){const from=$(p+'From').value,to=$(p+'To').value;if(!/^\d
 for(const p of ['calFile']){$(p+'From').value=todayISO().slice(0,7)+'-01';$(p+'To').value=todayISO()}
 $('calFileExport').onclick=async()=>{try{const {from,to}=exportRange('calFile');const selected=entries.filter(e=>e.date>=from&&e.date<=to);const rows=[['Data','Od','Do','Przerwa (min)','Czas (min)','Notatka']];for(const e of selected.sort((a,b)=>a.date.localeCompare(b.date)))rows.push([e.date,e.start,e.end,e.break,mins(e),e.note]);const p=payroll(selected);rows.push([],['Podsumowanie zakresu'],['Czas pracy (min)',p.total],['Nadgodziny (min)',overtimeEnabled?p.ot:0],['Wynagrodzenie (PLN)',rate===null?'':Math.round(p.pay*100)/100]);await excelDownload('kalendarz-'+from+'-'+to,rows);$('calFileStatus').textContent='Przygotowano plik Excel (.xlsx).'}catch(e){$('calFileStatus').textContent=e.message}};
 $('openCalendarHero').onclick=()=>document.querySelector('[data-view="calendar"]').click();$('openCalendarHero').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('openCalendarHero').click()}};
+$('calendarGrid').addEventListener('click',e=>{const b=e.target.closest('[data-calendar-day]');if(!b)return;selectedCalendarDay=b.dataset.calendarDay;renderCalendar();$('calendarDayCard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})});$('closeCalendarDay').onclick=()=>{selectedCalendarDay=null;renderCalendar();$('calendarGrid').scrollIntoView({behavior:'smooth',block:'nearest'})};
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
