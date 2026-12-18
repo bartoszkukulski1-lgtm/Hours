@@ -95,6 +95,7 @@ details[open]>:not(summary){animation:htFadeEnter .22s ease-out both}
 <div class="section-head" style="margin:0 0 8px"><h2>Twoja zmiana</h2><span class="muted" id="timerStatus">Nieaktywna</span></div>
 <div id="activeInfo" class="muted" style="font-size:13px">Nie masz aktualnie rozpoczętej zmiany.</div>
 <div class="actions"><button class="primary" id="startStop">▶ Rozpocznij</button><button class="secondary" id="manualAdd">＋ Dodaj godziny</button></div>
+<button type="button" class="secondary" id="chooseShiftStart" style="margin-top:10px">Ustaw godzinę rozpoczęcia</button>
 </div>
 <div id="homeRecent"><div class="section-head"><h2>Ostatnie wpisy</h2><button class="danger" id="seeHistory">Zobacz wszystkie</button></div>
 <div class="card" id="recentEntries"><div class="empty">Nie ma jeszcze wpisów. Dodaj swoją pierwszą zmianę!</div></div></div><div class="card" id="homeStats"><h2>Statystyki</h2><p class="muted">Ostatnie 6 miesięcy · według obecnej stawki</p><div id="monthComparison" class="month-comparison"><h3>Porównanie miesięcy</h3><p class="muted">Względem poprzedniego miesiąca</p><div class="comparison-grid"><div><div class="stat-label">Czas pracy</div><strong id="comparisonHours">—</strong></div><div><div class="stat-label">Wynagrodzenie</div><strong id="comparisonPay">—</strong></div></div></div><div id="statsBars"></div></div>
@@ -151,6 +152,15 @@ details[open]>:not(summary){animation:htFadeEnter .22s ease-out both}
 <label for="breakTime">Przerwa (minuty)</label><input type="number" id="breakTime" value="0" min="0" max="600">
 <label for="note">Notatka (opcjonalnie)</label><input type="text" id="note" placeholder="Np. zmiana poranna">
 <button class="primary" style="margin-top:18px" type="submit">Zapisz wpis</button>
+</form>
+</div></div>
+<div class="modal" id="shiftStartModal"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shiftStartTitle">
+<div class="sheet-head"><h2 id="shiftStartTitle">Godzina rozpoczęcia pracy</h2><button type="button" class="close" id="closeShiftStart" aria-label="Zamknij">✕</button></div>
+<form id="shiftStartForm">
+<label for="shiftStartDate">Data rozpoczęcia</label><input type="date" id="shiftStartDate" required>
+<label for="shiftStartTime">Godzina rozpoczęcia</label><input type="time" id="shiftStartTime" required>
+<p class="muted" id="shiftStartError" role="status" style="font-size:13px" hidden></p>
+<button type="submit" class="primary" id="saveShiftStart" style="margin-top:18px">Rozpocznij od tej godziny</button>
 </form>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -221,7 +231,8 @@ function render(syncSettings=true){
  $('monthHours').textContent=fmt(mm);$('todayHours').textContent=fmt(tm);$('earnings').textContent=money(payroll(monthEntries).pay);
  const pay=payroll(monthEntries);$('monthOt').textContent=fmt(pay.ot);$('heroOvertime').hidden=!overtimeEnabled;$('otHours').textContent=fmt(payroll(today).ot);$('regularPay').textContent=money((pay.total-pay.ot)/60*rate);$('otPay').textContent=money(pay.premium);$('premiumCard').hidden=!overtimeEnabled;$('otHours').closest('.card').hidden=!overtimeEnabled;$('todayCard').style.gridColumn=overtimeEnabled?'':'1 / -1';$('regularPay').closest('.card').hidden=!overtimeEnabled;
  if(syncSettings){$('rate').value=rate??'';$('normalH').value=Math.floor(normalMinutes/60);$('normalM').value=normalMinutes%60;$('otPercent').value=overtimePercent;$('otEnabled').checked=overtimeEnabled;$('otMode').value=overtimeMode;$('otAmount').value=overtimeAmount;syncOtOptions();}$('monthLabel').textContent=new Date().toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
- if(activeStart){let d=new Date(activeStart);$('activeInfo').textContent='Zmiana rozpoczęta: '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('timerStatus').textContent='W trakcie';$('startStop').textContent='■ Zakończ';}else{$('activeInfo').textContent='Nie masz aktualnie rozpoczętej zmiany.';$('timerStatus').textContent='Nieaktywna';$('startStop').textContent='▶ Rozpocznij'}
+ if(activeStart){let d=new Date(activeStart);$('activeInfo').textContent='Zmiana rozpoczęta: '+(localShiftDate(d)!==todayISO()?dateLabel(localShiftDate(d))+' · ':'')+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});$('timerStatus').textContent='W trakcie';$('startStop').textContent='■ Zakończ';}else{$('activeInfo').textContent='Nie masz aktualnie rozpoczętej zmiany.';$('timerStatus').textContent='Nieaktywna';$('startStop').textContent='▶ Rozpocznij'}
+ $('chooseShiftStart').textContent=activeStart?'Zmień godzinę rozpoczęcia':'Ustaw godzinę rozpoczęcia';
  $('recentEntries').innerHTML=entries.length?entries.slice(0,4).map(renderEntry).join(''):'<div class="empty">Nie ma jeszcze wpisów. Dodaj swoją pierwszą zmianę!</div>';
  $('allEntries').innerHTML=entries.length?entries.map(renderEntry).join(''):'<div class="empty">Brak zapisanych zmian.</div>';
  renderCalendar();
@@ -235,6 +246,33 @@ const viewHistory=[];let goingBack=false;function updateBack(){ $('backView').hi
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const current=document.querySelector('.view.active')?.id;if(current&&current!==b.dataset.view&&!goingBack)viewHistory.push({id:current,scroll:window.scrollY});document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===b.dataset.view));if(current!==b.dataset.view)window.scrollTo(0,0);updateBack()});
 $('backView').onclick=()=>{let prev;while(viewHistory.length){const v=viewHistory.pop();if(v.id!=='team'||$('teamRole').value!=='personal'){prev=v;break}}if(prev){goingBack=true;try{document.querySelector('[data-view="'+prev.id+'"]').click();window.scrollTo(0,prev.scroll)}finally{goingBack=false}}updateBack()};
 $('darkTheme').onclick=()=>{theme='dark';applyTheme()};$('lightTheme').onclick=()=>{theme='light';applyTheme()};
+function localShiftDate(d){return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+function validateShiftStart(date,time,now){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return null;
+ const chosen=new Date(date+'T'+time+':00');
+ if(!Number.isFinite(chosen.getTime())||localShiftDate(chosen)!==date||chosen.toTimeString().slice(0,5)!==time||chosen>now||now-chosen>=86400000)return null;
+ return chosen;
+}
+let shiftStartProfile=null,shiftStartOriginal=null;
+function closeShiftStart(){ $('shiftStartModal').classList.remove('open');shiftStartProfile=null;shiftStartOriginal=null; }
+$('chooseShiftStart').onclick=()=>{
+ const now=new Date(),d=activeStart?new Date(activeStart):now;
+ shiftStartProfile=workProfile;shiftStartOriginal=activeStart;
+ $('shiftStartDate').max=todayISO();
+ $('shiftStartDate').value=localShiftDate(d);$('shiftStartTime').value=d.toTimeString().slice(0,5);
+ $('shiftStartError').hidden=true;$('saveShiftStart').textContent=activeStart?'Zapisz godzinę rozpoczęcia':'Rozpocznij od tej godziny';
+ $('shiftStartModal').classList.add('open');
+};
+$('closeShiftStart').onclick=closeShiftStart;
+$('shiftStartModal').onclick=e=>{if(e.target===$('shiftStartModal'))closeShiftStart()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('shiftStartModal').classList.contains('open'))closeShiftStart()});
+$('shiftStartForm').onsubmit=e=>{
+ e.preventDefault();
+ if(shiftStartProfile!==workProfile||shiftStartOriginal!==activeStart){closeShiftStart();toast('Zmiana lub profil uległy zmianie. Otwórz ponownie.');return}
+ const chosen=validateShiftStart($('shiftStartDate').value,$('shiftStartTime').value,new Date());
+ if(!chosen){$('shiftStartError').textContent='Wybierz prawidłową godzinę z ostatnich 24 godzin, nie późniejszą niż teraz.';$('shiftStartError').hidden=false;return}
+ const editing=!!activeStart;activeStart=chosen.toISOString();save();closeShiftStart();render();toast(editing?'Godzina rozpoczęcia zmieniona':'Zmiana rozpoczęta');
+};
 $('startStop').onclick=()=>{if(!activeStart){activeStart=new Date().toISOString();save();render();toast('Zmiana rozpoczęta')}else{const s=new Date(activeStart),e=new Date(),date=new Date(s-s.getTimezoneOffset()*60000).toISOString().slice(0,10);const start=s.toTimeString().slice(0,5),end=e.toTimeString().slice(0,5);entries.unshift({date,start,end,break:0,note:''});activeStart=null;save();render();toast('Zmiana zapisana')}};
 $('manualAdd').onclick=openModal;$('historyAdd').onclick=openModal;$('seeHistory').onclick=()=>document.querySelector('[data-view="history"]').click();$('closeModal').onclick=closeModal;
 $('entryForm').onsubmit=e=>{e.preventDefault();const item={date:$('entryDate').value,start:$('startTime').value,end:$('endTime').value,break:Number($('breakTime').value||0),note:$('note').value.trim()};if(!item.date||!item.start||!item.end||mins(item)<=0){toast('Sprawdź godziny i przerwę');return}const editing=!!editEntryRef;if(editing){const i=entries.indexOf(editEntryRef);if(i<0||editEntryProfile!==workProfile){toast('Wpis zmienił się. Otwórz go ponownie.');closeModal();return}entries[i]=item}else entries.unshift(item);entries.sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));save();render();closeModal();$('note').value='';toast(editing?'Wpis został poprawiony':'Wpis został dodany')};
